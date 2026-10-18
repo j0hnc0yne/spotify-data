@@ -2,7 +2,7 @@ import {useState, useEffect} from 'react'
 
 export default function ThemeToggle() {
     const [theme, setTheme] = useState(() => {
-        try { return localStorage.getItem('theme'); } catch (e) { return null }
+        try { return localStorage.getItem('theme'); } catch { return null }
     });
 
     useEffect(() => {
@@ -16,7 +16,7 @@ export default function ThemeToggle() {
             } else {
                 localStorage.removeItem('theme');
             }
-        } catch (e) {
+        } catch {
             // ignore
         }
     }, [theme]);

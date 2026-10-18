@@ -1,77 +1,99 @@
-import { useState, useRef } from 'react'
+import { useRef, useState } from 'react'
 import {getTopTracks} from "./spotifyApi.js";
 import TopData from "./TopData.jsx";
 
+const selectClass = "block w-full min-h-11 appearance-none rounded-lg border border-zinc-700 bg-zinc-800 py-2 pl-3 pr-8 text-base text-white sm:text-sm focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+const labelClass = "mb-2 block text-sm font-medium text-zinc-300";
+
+function Chevron() {
+    return (
+        <svg className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
+             viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fillRule="evenodd"
+                  d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z"
+                  clipRule="evenodd"/>
+        </svg>
+    );
+}
+
 function TopInfo() {
-    const selectRef = useRef(null);
-    const numberRef = useRef(null);
-    const timeRef = useRef(null);
-    const [topTracks, setTopTracks] = useState(null);
+    const [type, setType] = useState("tracks");
+    const [limit, setLimit] = useState("5");
+    const [timeRange, setTimeRange] = useState("short_term");
+    const [loading, setLoading] = useState(false);
+    const [results, setResults] = useState(null);
+    const inFlight = useRef(false);
 
     async function handleSubmit(event) {
         event.preventDefault();
-        document.getElementById("spinner").classList.remove("hidden");
-        let token = sessionStorage.getItem("spotAccess");
-        const tracks = await getTopTracks(token, selectRef.current.value, timeRef.current.value, numberRef.current.value);
-        document.getElementById("spinner").classList.add("hidden");
-        setTopTracks(tracks);
+        if (inFlight.current) return;
+        inFlight.current = true;
+        setLoading(true);
+        const submittedType = type;
+        try {
+            let token = sessionStorage.getItem("spotAccess");
+            const data = await getTopTracks(token, submittedType, timeRange, limit);
+            setResults({type: submittedType, data, fetchedAt: Date.now()});
+        } finally {
+            inFlight.current = false;
+            setLoading(false);
+        }
     }
 
     return (
         <>
-            <form onSubmit={handleSubmit}>
-                <div className="pt-2">
-                    <label htmlFor="selt" className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Select
-                        songs or artists</label>
-                    <select id="selt" ref={selectRef}
-                            className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
-                        <option value="tracks">songs</option>
-                        <option value="artists">artists</option>
-                    </select>
+            <form onSubmit={handleSubmit}
+                  className="grid grid-cols-1 items-end gap-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-5 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                <div>
+                    <label htmlFor="selt" className={labelClass}>Type</label>
+                    <div className="relative">
+                        <select id="selt" value={type} onChange={e => setType(e.target.value)} className={selectClass}>
+                            <option value="tracks">Songs</option>
+                            <option value="artists">Artists</option>
+                        </select>
+                        <Chevron/>
+                    </div>
                 </div>
 
-                <div className="pt-2">
-                    <label htmlFor="number" className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Select
-                        amount to display</label>
-                    <select id="number" ref={numberRef}
-                            className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
-                        <option value="5">5</option>
-                        <option value="10">10</option>
-                        <option value="20">20</option>
-                        <option value="25">25</option>
-                        <option value="30">30</option>
-                        <option value="40">40</option>
-                        <option value="50">50</option>
-                    </select>
+                <div>
+                    <label htmlFor="number" className={labelClass}>Count</label>
+                    <div className="relative">
+                        <select id="number" value={limit} onChange={e => setLimit(e.target.value)} className={selectClass}>
+                            <option value="5">5</option>
+                            <option value="10">10</option>
+                            <option value="20">20</option>
+                            <option value="25">25</option>
+                            <option value="30">30</option>
+                            <option value="40">40</option>
+                            <option value="50">50</option>
+                        </select>
+                        <Chevron/>
+                    </div>
                 </div>
 
-                <div className="pt-2">
-                    <label htmlFor="time" className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Select
-                        a time range</label>
-                    <select id="time" ref={timeRef}
-                            className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
-                        <option value="short_term">Short Term (~4 weeks)</option>
-                        <option value="medium_term">Medium Term (~6 months)</option>
-                        <option value="long_term">Long Term (~1 year)</option>
-                    </select>
-                </div>
-                <br/>
-                <div className="pt-2">
-                    <button type="button" id="regButton" onClick={handleSubmit}
-                            className="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800 inline-flex items-center">
-                        Get &apos;em
-                    </button>
+                <div>
+                    <label htmlFor="time" className={labelClass}>Time range</label>
+                    <div className="relative">
+                        <select id="time" value={timeRange} onChange={e => setTimeRange(e.target.value)} className={selectClass}>
+                            <option value="short_term">Last 4 weeks</option>
+                            <option value="medium_term">Last 6 months</option>
+                            <option value="long_term">Last year</option>
+                        </select>
+                        <Chevron/>
+                    </div>
                 </div>
 
-                <div id="spinner" className="hidden flex gap-4 p-4 flex-wrap justify-start">
-                    <img className="w-20 h-20 animate-spin" src="https://www.svgrepo.com/show/199956/loading-loader.svg"
-                         alt="Loading icon"/>
-                </div>
-
+                <button type="submit" id="regButton" disabled={loading}
+                        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+                    {loading ? (
+                        <>
+                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true"/>
+                            Loading…
+                        </>
+                    ) : <>Get &apos;em</>}
+                </button>
             </form>
-            <div>
-                {topTracks ? <TopData type={selectRef.current.value} topData={topTracks} /> : null}
-            </div>
+            {results ? <TopData key={results.fetchedAt} type={results.type} topData={results.data}/> : null}
         </>
     )
 }

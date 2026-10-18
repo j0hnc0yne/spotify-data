@@ -6,7 +6,14 @@ export default {
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        accent: {
+          DEFAULT: '#1DB954',
+          hover: '#1ED760',
+        },
+      },
+    },
   },
   plugins: [],
 }

@@ -30,24 +30,21 @@ function App() {
     }
 
     return (
-        <>
-            <div className="bg-gray-50 dark:bg-gray-800 min-h-screen">
-                <div className="flex min-h-[80vh] flex-col py-12 sm:px-6 lg:px-8">
-                    <div className="sm:mx-auto sm:w-full sm:max-w-md">
-                        <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white">
-                            Spotify Top Music
-                        </h1>
-                    </div>
-                    <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+        <div className="min-h-screen bg-zinc-950 text-zinc-100">
+            <main className="mx-auto w-full max-w-3xl px-4 py-12 md:px-6">
+                <header className="mb-8">
+                    <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                        Spotify Top Music
+                    </h1>
+                    <p className="mt-2 text-base text-zinc-400">
                         View your top Songs or Artists.
-                    </h3>
-                    <br/>
-                    {(token && token !== "undefined" && token !== "inprogress" && token !== "expired")
-                        ? <TopInfo></TopInfo> : <AuthInfo></AuthInfo>
-                    }
-                </div>
-            </div>
-        </>
+                    </p>
+                </header>
+                {(token && token !== "undefined" && token !== "inprogress" && token !== "expired")
+                    ? <TopInfo></TopInfo> : <AuthInfo></AuthInfo>
+                }
+            </main>
+        </div>
     )
 
 }
