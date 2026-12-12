@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import {getTopTracks} from "./spotifyApi.js";
 import TopData from "./TopData.jsx";
+import ErrorMessage from "./ErrorMessage.jsx";
 
 const selectClass = "block w-full min-h-11 appearance-none rounded-lg border border-zinc-700 bg-zinc-800 py-2 pl-3 pr-8 text-base text-white sm:text-sm focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const labelClass = "mb-2 block text-sm font-medium text-zinc-300";
@@ -22,6 +23,7 @@ function TopInfo() {
     const [timeRange, setTimeRange] = useState("short_term");
     const [loading, setLoading] = useState(false);
     const [results, setResults] = useState(null);
+    const [error, setError] = useState(null);
     const inFlight = useRef(false);
 
     async function handleSubmit(event) {
@@ -29,11 +31,14 @@ function TopInfo() {
         if (inFlight.current) return;
         inFlight.current = true;
         setLoading(true);
+        setError(null);
         const submittedType = type;
         try {
-            let token = sessionStorage.getItem("spotAccess");
+            const token = sessionStorage.getItem("spotAccess");
             const data = await getTopTracks(token, submittedType, timeRange, limit);
             setResults({type: submittedType, data, fetchedAt: Date.now()});
+        } catch (err) {
+            setError(err.message);
         } finally {
             inFlight.current = false;
             setLoading(false);
@@ -93,6 +98,7 @@ function TopInfo() {
                     ) : <>Get &apos;em</>}
                 </button>
             </form>
+            <ErrorMessage message={error} className="mt-4"/>
             {results ? <TopData key={results.fetchedAt} type={results.type} topData={results.data}/> : null}
         </>
     )

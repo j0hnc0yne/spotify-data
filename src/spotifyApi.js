@@ -2,65 +2,44 @@ import {redirectUri} from "./oidc.js";
 
 const BASE_URL = "https://api.spotify.com/v1";
 
-export async function getUserInfo(token) {
+// Calls the Web API. A 401 means the token is no longer valid: mark it expired and send the
+// user back to sign in. Any other failure throws so the caller can show it inline.
+async function spotifyFetch(token, path, {method = "GET", body} = {}) {
+    const headers = {Authorization: `Bearer ${token}`};
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    const response = await fetch(`${BASE_URL}${path}`, {
+        method, headers, body: body === undefined ? undefined : JSON.stringify(body)
+    });
+    if (response.status === 401) {
+        sessionStorage.setItem("spotAccess", "expired");
+        document.location = redirectUri + "?code=expired";
+        throw new Error("Your Spotify session expired.");
+    }
+    if (!response.ok) {
+        const detail = await response.json().catch(() => null);
+        const message = detail?.error?.message;
+        console.error(`Spotify ${method} ${path} failed: HTTP ${response.status}`, detail);
+        throw new Error(`Spotify request failed (HTTP ${response.status}${message ? `: ${message}` : ""}).`);
+    }
+    return response.status === 204 ? null : response.json();
+}
+
+export function getUserInfo(token) {
     // Endpoint reference : https://developer.spotify.com/documentation/web-api/reference/get-current-users-profile
-    const url = `${BASE_URL}/me`;
-    const response = await fetch(url, {
-        method: "GET", headers: { Authorization: `Bearer ${token}` }
-    });
-    if (response?.ok) {
-        return await response.json();
-    } else {
-        console.log(`HTTP Response Code: ${response?.status}`)
-        sessionStorage.setItem("spotAccess", "expired");
-        document.location = redirectUri + "?code=expired";
-    }
+    return spotifyFetch(token, "/me");
 }
 
-export async function getTopTracks(token, type, timeRange, limit) {
+export function getTopTracks(token, type, timeRange, limit) {
     // Endpoint reference : https://developer.spotify.com/documentation/web-api/reference/get-users-top-artists-and-tracks
-    const url = `${BASE_URL}/me/top/${type}?time_range=${timeRange}&limit=${limit}`;
-    const response = await fetch(url, {
-        method: "GET", headers: { Authorization: `Bearer ${token}` }
-    });
-    if (response?.ok) {
-        return await response.json();
-    } else {
-        alert(`Failed calling ${url} - HTTP Response: ${response?.status}`)
-        console.log(`HTTP Response Code: ${response?.status}`)
-        sessionStorage.setItem("spotAccess", "expired");
-        document.location = redirectUri + "?code=expired";
-    }
+    return spotifyFetch(token, `/me/top/${type}?time_range=${timeRange}&limit=${limit}`);
 }
 
-export async function createPlaylist(token, userId, name, description) {
+export function createPlaylist(token, userId, name, description) {
     // Endpoint reference : https://developer.spotify.com/documentation/web-api/reference/create-playlist
-    const url = `${BASE_URL}/users/${userId}/playlists`;
-    const requestBody = {name: name, description: description};
-    const response = await fetch(url, {
-        method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(requestBody)
-    });
-    if (response?.ok) {
-        return await response.json();
-    } else {
-        console.log(`HTTP Response Code: ${response?.status}`)
-        sessionStorage.setItem("spotAccess", "expired");
-        document.location = redirectUri + "?code=expired";
-    }
+    return spotifyFetch(token, `/users/${userId}/playlists`, {method: "POST", body: {name, description}});
 }
 
-export async function addToPlaylist(token, playlistId, uris) {
+export function addToPlaylist(token, playlistId, uris) {
     // Endpoint reference : https://developer.spotify.com/documentation/web-api/reference/add-tracks-to-playlist
-    const url = `${BASE_URL}/playlists/${playlistId}/tracks`;
-    const requestBody = {uris: uris};
-    const response = await fetch(url, {
-        method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(requestBody)
-    });
-    if (response?.ok) {
-        return await response.json();
-    } else {
-        console.log(`HTTP Response Code: ${response?.status}`)
-        sessionStorage.setItem("spotAccess", "expired");
-        document.location = redirectUri + "?code=expired";
-    }
+    return spotifyFetch(token, `/playlists/${playlistId}/tracks`, {method: "POST", body: {uris}});
 }
