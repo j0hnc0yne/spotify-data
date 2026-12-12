@@ -24,7 +24,7 @@ There is no test suite. To verify a change, run `npm run lint` and `npm run buil
 - a token → render `TopInfo`; otherwise render `AuthInfo` (the sign-in button), with an inline notice for `expired` / `failed`
 - token `"expired"` / `"undefined"`, or `?code=expired` → `expired`: clear the token and the query string
 
-Every function in `src/spotifyApi.js` handles a non-OK response the same way: it sets `spotAccess` to `"expired"` and redirects to `redirectUri?code=expired`. That redirect is the only error and re-auth path, so new API calls should follow the same pattern. Components read the token straight from `sessionStorage`; there's no context or prop for it.
+All Web API calls in `src/spotifyApi.js` go through `spotifyFetch`. Only a 401 sets `spotAccess` to `"expired"` and redirects to `redirectUri?code=expired` for re-auth. Every other failure throws an `Error`, and callers catch it and show it inline with `ErrorMessage.jsx`. New API calls should use `spotifyFetch` and be wrapped in try/catch by their caller. Components read the token straight from `sessionStorage`; there's no context or prop for it.
 
 **UI flow.** `TopInfo.jsx` holds the filter form (controlled state for type, limit and time range; a `useRef` in-flight guard against double submits). It stores results as `{type, data, fetchedAt}` captured at submit time, so changing the Type select afterward doesn't change results already shown. `fetchedAt` is used as the `key` on `TopData.jsx`, which resets its playlist state on each fetch. `TopData` renders the list and, for tracks only, the "Create playlist" flow (`getUserInfo` → `createPlaylist` → `addToPlaylist`).
 

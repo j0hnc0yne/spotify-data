@@ -1,5 +1,6 @@
 import {useRef, useState} from 'react'
 import {addToPlaylist, createPlaylist, getUserInfo} from "./spotifyApi.js";
+import ErrorMessage from "./ErrorMessage.jsx";
 
 // Smallest image at least 64px wide, falling back to the last (smallest) entry.
 function pickImage(images) {
@@ -11,6 +12,7 @@ function pickImage(images) {
 export default function TopData({type, topData}) {
     const [playlistUrl, setPlaylistUrl] = useState(null);
     const [creating, setCreating] = useState(false);
+    const [error, setError] = useState(null);
     const inFlight = useRef(false);
     const items = topData?.items ?? [];
     const isTracks = type === 'tracks';
@@ -19,6 +21,7 @@ export default function TopData({type, topData}) {
         if (inFlight.current) return;
         inFlight.current = true;
         setCreating(true);
+        setError(null);
         try {
             const token = sessionStorage.getItem("spotAccess");
             const userInfo = await getUserInfo(token);
@@ -30,6 +33,8 @@ export default function TopData({type, topData}) {
             const uris = items.map(item => `spotify:track:${item.id}`);
             await addToPlaylist(token, playlistId, uris);
             setPlaylistUrl(playlistInfo.external_urls?.spotify ?? null);
+        } catch (err) {
+            setError(`Couldn't create the playlist. ${err.message}`);
         } finally {
             inFlight.current = false;
             setCreating(false);
@@ -55,6 +60,7 @@ export default function TopData({type, topData}) {
                             Open in Spotify ↗
                         </a>
                     ) : null}
+                    <ErrorMessage message={error} className="w-full"/>
                 </div>
             ) : null}
             <ol className="divide-y divide-zinc-800 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900">
