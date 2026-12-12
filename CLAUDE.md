@@ -28,7 +28,7 @@ Every function in `src/spotifyApi.js` handles a non-OK response the same way: it
 
 **UI flow.** `TopInfo.jsx` holds the filter form (controlled state for type, limit and time range; a `useRef` in-flight guard against double submits). It stores results as `{type, data, fetchedAt}` captured at submit time, so changing the Type select afterward doesn't change results already shown. `fetchedAt` is used as the `key` on `TopData.jsx`, which resets its playlist state on each fetch. `TopData` renders the list and, for tracks only, the "Create playlist" flow (`getUserInfo` → `createPlaylist` → `addToPlaylist`).
 
-**Styling.** Tailwind with a dark zinc palette and a custom `accent` color (Spotify green, plus `accent-hover`) defined in `tailwind.config.js`. `ThemeToggle.jsx` exists but isn't currently mounted.
+**Styling.** Tailwind with a dark zinc palette and a custom `accent` color (Spotify green, plus `accent-hover`) defined in `tailwind.config.js`.
 
 ## OpenSpec workflow
 
