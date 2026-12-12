@@ -18,11 +18,13 @@ export function redirectToAuthCodeFlow() {
 }
 
 function generateCodeVerifier(length) {
+    const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    // 62 symbols: reject bytes >= 248 (4 * 62) so every symbol is equally likely.
     let text = '';
-    let possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-
-    for (let i = 0; i < length; i++) {
-        text += possible.charAt(Math.floor(Math.random() * possible.length));
+    while (text.length < length) {
+        for (const byte of crypto.getRandomValues(new Uint8Array(length))) {
+            if (byte < 248 && text.length < length) text += possible[byte % 62];
+        }
     }
     return text;
 }

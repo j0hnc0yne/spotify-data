@@ -1,32 +1,69 @@
+import {useEffect, useRef, useState} from "react";
 import TopInfo from "./TopInfo.jsx";
-import {getAccessToken, redirectUri} from "./oidc.js";
+import {getAccessToken} from "./oidc.js";
 import AuthInfo from "./AuthInfo.jsx";
 
 const AT = "spotAccess";
 
+// Work out where we are in the sign-in flow from sessionStorage and the ?code= param.
+function initialStatus() {
+    const code = new URLSearchParams(window.location.search).get("code");
+    const token = sessionStorage.getItem(AT);
+    if (token === "expired" || token === "undefined" || code === "expired") return "expired";
+    if (token && token !== "inprogress") return "signedIn";
+    if (code) return "signingIn";
+    return "signedOut";
+}
+
+// Drop ?code=… from the address bar without reloading.
+function clearQuery() {
+    window.history.replaceState(null, "", window.location.pathname);
+}
+
+function Notice({children}) {
+    return (
+        <p role="status" className="mb-4 rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm text-zinc-300">
+            {children}
+        </p>
+    );
+}
+
 function App() {
-    const params = new URLSearchParams(window.location.search);
-    let token = sessionStorage.getItem(AT);
-    let code = params.get("code");
-    if (token === "expired" || token === "undefined") {
-        sessionStorage.removeItem("spotAccess");
-        alert("Token is expired");
-        token = null;
-        code = null;
-    }
-    if (code && !token) {
-        console.log("time to fetch accessToken");
-        sessionStorage.setItem("spotAccess", "inprogress");
+    const [status, setStatus] = useState(initialStatus);
+    const exchangeStarted = useRef(false);
+
+    useEffect(() => {
+        if (status === "expired") {
+            sessionStorage.removeItem(AT);
+            clearQuery();
+        }
+        // The ref keeps StrictMode's double effect run from spending the one-time code twice.
+        if (status !== "signingIn" || exchangeStarted.current) return;
+        exchangeStarted.current = true;
+        const code = new URLSearchParams(window.location.search).get("code");
         getAccessToken(code).then(accessToken => {
-            console.log("got token:", accessToken);
             sessionStorage.setItem(AT, accessToken);
-            token = accessToken;
-            document.location = redirectUri;
+            setStatus("signedIn");
         }).catch(err => {
             console.error("Failed to get access token:", err);
             sessionStorage.removeItem(AT);
-            document.location = redirectUri;
-        });
+            setStatus("failed");
+        }).finally(clearQuery);
+    }, [status]);
+
+    let content;
+    if (status === "signedIn") {
+        content = <TopInfo/>;
+    } else if (status === "signingIn") {
+        content = <Notice>Signing in…</Notice>;
+    } else {
+        content = (
+            <>
+                {status === "expired" ? <Notice>Your Spotify session expired. Sign in again to continue.</Notice> : null}
+                {status === "failed" ? <Notice>Sign-in didn&apos;t complete. Please try again.</Notice> : null}
+                <AuthInfo/>
+            </>
+        );
     }
 
     return (
@@ -40,13 +77,10 @@ function App() {
                         View your top Songs or Artists.
                     </p>
                 </header>
-                {(token && token !== "undefined" && token !== "inprogress" && token !== "expired")
-                    ? <TopInfo></TopInfo> : <AuthInfo></AuthInfo>
-                }
+                {content}
             </main>
         </div>
     )
-
 }
 
 export default App
