@@ -26,7 +26,7 @@ There is no test suite. To verify a change, run `npm run lint` and `npm run buil
 
 All Web API calls in `src/spotifyApi.js` go through `spotifyFetch`. Only a 401 sets `spotAccess` to `"expired"` and redirects to `redirectUri?code=expired` for re-auth. Every other failure throws an `Error`, and callers catch it and show it inline with `ErrorMessage.jsx`. New API calls should use `spotifyFetch` and be wrapped in try/catch by their caller. Components read the token straight from `sessionStorage`; there's no context or prop for it.
 
-**UI flow.** `TopInfo.jsx` holds the filter form (controlled state for type, limit and time range; a `useRef` in-flight guard against double submits). It stores results as `{type, data, fetchedAt}` captured at submit time, so changing the Type select afterward doesn't change results already shown. `fetchedAt` is used as the `key` on `TopData.jsx`, which resets its playlist state on each fetch. `TopData` renders the list and, for tracks only, the "Create playlist" flow (`createPlaylist` → `addToPlaylist`).
+**UI flow.** `TopInfo.jsx` holds the filter form (controlled state for type, limit and time range; a `useRef` in-flight guard against double submits). It stores results as `{type, timeRangeLabel, data, fetchedAt}` captured at submit time, so changing the Type select afterward doesn't change results already shown. `fetchedAt` is used as the `key` on `TopData.jsx`, which resets its playlist state on each fetch. `TopData` renders the list and, for tracks only, the "Create playlist" flow (`createPlaylist` → `addToPlaylist`).
 
 **Styling.** Tailwind with a dark zinc palette and a custom `accent` color (Spotify green, plus `accent-hover`) defined in `tailwind.config.js`.
 

@@ -3,6 +3,12 @@ import {getTopTracks} from "./spotifyApi.js";
 import TopData from "./TopData.jsx";
 import ErrorMessage from "./ErrorMessage.jsx";
 
+const TIME_RANGES = {
+    short_term: "Last 4 weeks",
+    medium_term: "Last 6 months",
+    long_term: "Last year",
+};
+
 const selectClass = "block w-full min-h-11 appearance-none rounded-lg border border-zinc-700 bg-zinc-800 py-2 pl-3 pr-8 text-base text-white sm:text-sm focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const labelClass = "mb-2 block text-sm font-medium text-zinc-300";
 
@@ -36,7 +42,7 @@ function TopInfo() {
         try {
             const token = sessionStorage.getItem("spotAccess");
             const data = await getTopTracks(token, submittedType, timeRange, limit);
-            setResults({type: submittedType, data, fetchedAt: Date.now()});
+            setResults({type: submittedType, timeRangeLabel: TIME_RANGES[timeRange], data, fetchedAt: Date.now()});
         } catch (err) {
             setError(err.message);
         } finally {
@@ -80,9 +86,9 @@ function TopInfo() {
                     <label htmlFor="time" className={labelClass}>Time range</label>
                     <div className="relative">
                         <select id="time" value={timeRange} onChange={e => setTimeRange(e.target.value)} className={selectClass}>
-                            <option value="short_term">Last 4 weeks</option>
-                            <option value="medium_term">Last 6 months</option>
-                            <option value="long_term">Last year</option>
+                            {Object.entries(TIME_RANGES).map(([value, label]) => (
+                                <option key={value} value={value}>{label}</option>
+                            ))}
                         </select>
                         <Chevron/>
                     </div>
@@ -99,7 +105,7 @@ function TopInfo() {
                 </button>
             </form>
             <ErrorMessage message={error} className="mt-4"/>
-            {results ? <TopData key={results.fetchedAt} type={results.type} topData={results.data}/> : null}
+            {results ? <TopData key={results.fetchedAt} type={results.type} timeRangeLabel={results.timeRangeLabel} topData={results.data}/> : null}
         </>
     )
 }
