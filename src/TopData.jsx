@@ -1,5 +1,5 @@
 import {useRef, useState} from 'react'
-import {addToPlaylist, createPlaylist, getUserInfo} from "./spotifyApi.js";
+import {addToPlaylist, createPlaylist} from "./spotifyApi.js";
 import ErrorMessage from "./ErrorMessage.jsx";
 
 // Smallest image at least 64px wide, falling back to the last (smallest) entry.
@@ -24,11 +24,9 @@ export default function TopData({type, topData}) {
         setError(null);
         try {
             const token = sessionStorage.getItem("spotAccess");
-            const userInfo = await getUserInfo(token);
             const name = "My Playlist - " + new Date().toISOString();
             const desc = "My cool list of top tracks";
-            const userId = userInfo.id;
-            const playlistInfo = await createPlaylist(token, userId, name, desc);
+            const playlistInfo = await createPlaylist(token, name, desc);
             const playlistId = playlistInfo.id;
             const uris = items.map(item => `spotify:track:${item.id}`);
             await addToPlaylist(token, playlistId, uris);
