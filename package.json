@@ -14,8 +14,8 @@
     "pages": "scripts/publish-pages.sh"
   },
   "dependencies": {
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.11.1",
@@ -28,8 +28,8 @@
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.12",
     "globals": "^15.9.0",
-    "postcss": "^8.4.47",
+    "postcss": "^8.5.35",
     "tailwindcss": "^3.4.14",
-    "vite": "^7.3.1"
+    "vite": "^7.3.8"
   }
 }
