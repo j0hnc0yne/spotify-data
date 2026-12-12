@@ -17,7 +17,7 @@ There is no test suite. To verify a change, run `npm run lint` and `npm run buil
 
 ## Architecture
 
-**Auth (PKCE, no server).** `src/oidc.js` runs Spotify's Authorization Code + PKCE flow entirely in the browser. It holds the hardcoded `clientId` and picks `redirectUri` by checking whether the URL contains `localhost` (local dev URL or the Pages URL). The verifier is kept in `sessionStorage` across the redirect to Spotify. Requested scopes: `user-read-private user-top-read playlist-modify-public`.
+**Auth (PKCE, no server).** `src/oidc.js` runs Spotify's Authorization Code + PKCE flow entirely in the browser. It holds the hardcoded `clientId` and picks `redirectUri` by checking whether the URL contains `localhost` (local dev URL or the Pages URL). The verifier is kept in `sessionStorage` across the redirect to Spotify. Requested scopes: `user-top-read playlist-modify-public`. The app uses the post-February-2026 Web API endpoints (`POST /me/playlists`, `POST /playlists/{id}/items`); Spotify removed the older `/users/{id}/playlists` and `/playlists/{id}/tracks` forms for apps that aren't on extended quota.
 
 **Sign-in status in `src/App.jsx`.** `initialStatus()` derives a `status` (`signedIn` / `signingIn` / `expired` / `failed` / `signedOut`) from `sessionStorage["spotAccess"]` and the `?code=` query param:
 - no token + `code` → `signingIn`: a `useEffect` exchanges the code once (a ref guards against StrictMode's double run), stores the token, and strips the query string with `history.replaceState`. There's no page reload.
@@ -26,7 +26,7 @@ There is no test suite. To verify a change, run `npm run lint` and `npm run buil
 
 All Web API calls in `src/spotifyApi.js` go through `spotifyFetch`. Only a 401 sets `spotAccess` to `"expired"` and redirects to `redirectUri?code=expired` for re-auth. Every other failure throws an `Error`, and callers catch it and show it inline with `ErrorMessage.jsx`. New API calls should use `spotifyFetch` and be wrapped in try/catch by their caller. Components read the token straight from `sessionStorage`; there's no context or prop for it.
 
-**UI flow.** `TopInfo.jsx` holds the filter form (controlled state for type, limit and time range; a `useRef` in-flight guard against double submits). It stores results as `{type, data, fetchedAt}` captured at submit time, so changing the Type select afterward doesn't change results already shown. `fetchedAt` is used as the `key` on `TopData.jsx`, which resets its playlist state on each fetch. `TopData` renders the list and, for tracks only, the "Create playlist" flow (`getUserInfo` → `createPlaylist` → `addToPlaylist`).
+**UI flow.** `TopInfo.jsx` holds the filter form (controlled state for type, limit and time range; a `useRef` in-flight guard against double submits). It stores results as `{type, timeRangeLabel, data, fetchedAt}` captured at submit time, so changing the Type select afterward doesn't change results already shown. `fetchedAt` is used as the `key` on `TopData.jsx`, which resets its playlist state on each fetch. `TopData` renders the list and, for tracks only, the "Create playlist" flow (`createPlaylist` → `addToPlaylist`).
 
 **Styling.** Tailwind with a dark zinc palette and a custom `accent` color (Spotify green, plus `accent-hover`) defined in `tailwind.config.js`.
 
