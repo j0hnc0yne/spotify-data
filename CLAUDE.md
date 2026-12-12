@@ -19,10 +19,10 @@ There is no test suite. To verify a change, run `npm run lint` and `npm run buil
 
 **Auth (PKCE, no server).** `src/oidc.js` runs Spotify's Authorization Code + PKCE flow entirely in the browser. It holds the hardcoded `clientId` and picks `redirectUri` by checking whether the URL contains `localhost` (local dev URL or the Pages URL). The verifier is kept in `sessionStorage` across the redirect to Spotify. Requested scopes: `user-read-private user-top-read playlist-modify-public`.
 
-**Token state machine in `sessionStorage["spotAccess"]`.** `src/App.jsx` decides what to render from this key and the `?code=` query param:
-- no token + `code` → set to `"inprogress"`, exchange the code, store the token, then reload to `redirectUri` (which strips the query string)
-- a valid token → render `TopInfo`; anything else → render `AuthInfo` (the sign-in button)
-- `"expired"` / `"undefined"` → clear it and alert
+**Sign-in status in `src/App.jsx`.** `initialStatus()` derives a `status` (`signedIn` / `signingIn` / `expired` / `failed` / `signedOut`) from `sessionStorage["spotAccess"]` and the `?code=` query param:
+- no token + `code` → `signingIn`: a `useEffect` exchanges the code once (a ref guards against StrictMode's double run), stores the token, and strips the query string with `history.replaceState`. There's no page reload.
+- a token → render `TopInfo`; otherwise render `AuthInfo` (the sign-in button), with an inline notice for `expired` / `failed`
+- token `"expired"` / `"undefined"`, or `?code=expired` → `expired`: clear the token and the query string
 
 Every function in `src/spotifyApi.js` handles a non-OK response the same way: it sets `spotAccess` to `"expired"` and redirects to `redirectUri?code=expired`. That redirect is the only error and re-auth path, so new API calls should follow the same pattern. Components read the token straight from `sessionStorage`; there's no context or prop for it.
 
